@@ -67,6 +67,7 @@ const Requests = () => {
                     <td>Notice</td>
                     <td>User</td>
                     <td>ID</td>
+                    <td className="max-md:hidden">Notification</td>
                     <td className="w-16">Value</td>
                     <td>Shipping Value</td>
                     <td className="max-md:hidden w-16">Process name</td>
@@ -99,6 +100,9 @@ const Requests = () => {
                         {e.phone_number}
                       </td>
                       <td className="">{e.id}</td>
+                      <td className="max-md:hidden text-xs text-gray-600 max-w-[200px] break-words">
+                        {e.source_message || "-"}
+                      </td>
                       <td className="text-green-600 font-semibold py-7">
                         <Currency number={e.value} currency={e.currency} />
                       </td>
