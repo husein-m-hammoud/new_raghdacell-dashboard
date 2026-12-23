@@ -91,6 +91,12 @@ const ShippingPayments2 = () => {
                 <div className="font-semibold text-Pink">Process name:</div>
                 <div className=" font-semibold">{dataAll?.name}</div>
               </div>
+              {dataAll?.source_message && (
+                <div className="flex gap-2 mb-2">
+                  <div className="font-semibold text-Pink">Notification:</div>
+                  <div className="break-words">{dataAll?.source_message}</div>
+                </div>
+              )}
               {dataAll?.walletPayment && (
                 <div className="grid gap-2 mb-2 mt-5">
                   <div className="flex gap-2">

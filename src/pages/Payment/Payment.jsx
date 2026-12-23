@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
-import { useFETCH, usePOST } from "../../APIs/useMyAPI";
-import { ButtonRed, Input, Title } from "../../components";
+import { fetchData, useFETCH, usePOST } from "../../APIs/useMyAPI";
+import { ButtonRed, Buttons, Input, Title } from "../../components";
 import { Col, Row } from "../../Grid-system";
 
 import Loading from "../../Tools/Loading";
@@ -20,6 +20,36 @@ const Payment = () => {
     handleSubmit("admin/payments/info", "", true);
   };
   let dataOld = data?.data.data;
+
+  // Whish auto-deposit sits behind its own endpoint on purpose: the save above
+  // (admin/payments/info) rewrites every field in its own list, so a flag that
+  // rode along in this form would be switched off by any unrelated save.
+  const autoDepositUrl = `admin/whish/auto-deposit`;
+  const { data: autoDepositData, reCallUrl: reCallAutoDeposit } =
+    useFETCH(autoDepositUrl);
+  // Distinguish "off" from "not answered". A dashboard deployed ahead of its
+  // backend gets no response here, and !!undefined would have rendered a
+  // confident "deposits are OFF" while the backend was still crediting.
+  const autoDepositRaw = autoDepositData?.data?.whish_auto_deposit;
+  const autoDepositKnown = autoDepositRaw !== undefined;
+  const autoDepositOn = !!autoDepositRaw;
+
+  const toggleAutoDeposit = async () => {
+    const next = !autoDepositOn;
+    if (
+      !window.confirm(
+        next
+          ? "Turn Whish auto deposit ON? Incoming Whish payments will credit wallets automatically."
+          : "Turn Whish auto deposit OFF? Incoming Whish payments will no longer credit wallets."
+      )
+    ) {
+      return;
+    }
+    const fetchedData = await fetchData(autoDepositUrl, { enabled: next });
+    if (fetchedData?.message) {
+      reCallAutoDeposit(autoDepositUrl);
+    }
+  };
   useEffect(() => {
     setFormData({
       ...formData,
@@ -73,6 +103,47 @@ const Payment = () => {
             placeholder={"whish money percentage"}
             value={formData?.whish_money_tax_percentage}
           />
+          <Col col={12}>
+            <div className="border border-Pink rounded-xl p-3 my-2">
+              <div className="flex justify-between items-center gap-2 flex-wrap">
+                <div>
+                  <p className="font-semibold">Whish auto deposit</p>
+                  <p className="text-sm text-gray-500">
+                    When this is on, a Whish payment whose note is the
+                    customer's id + 1000 charges their wallet by itself, minus
+                    the whish money percentage above. Turning it off stops the
+                    automatic charging; nothing else changes.
+                  </p>
+                </div>
+                {autoDepositKnown && (
+                  <Buttons
+                    onClick={toggleAutoDeposit}
+                    className={`${
+                      autoDepositOn
+                        ? "bg-red-600 text-white"
+                        : "bg-Pink text-white"
+                    } px-4`}
+                    name={autoDepositOn ? "Turn Off" : "Turn On"}
+                  />
+                )}
+              </div>
+              <p
+                className={`text-sm font-semibold mt-1 ${
+                  !autoDepositKnown
+                    ? "text-gray-500"
+                    : autoDepositOn
+                    ? "text-green-600"
+                    : "text-red-600"
+                }`}
+              >
+                {!autoDepositKnown
+                  ? "Could not read the switch from the server. If this backend has not been updated yet, automatic deposits are still running."
+                  : autoDepositOn
+                  ? "Automatic deposits are ON"
+                  : "Automatic deposits are OFF"}
+              </p>
+            </div>
+          </Col>
            <Input
             name="omt_pay_text"
             onChange={handleChangeInput}
